@@ -103,10 +103,11 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
             final columns = w >= 680 ? 4 : 2;
             final ratio = w < 340
                 ? 1.45
-                : w >= 680
+                : w >= 600
                 ? 1.55
                 : 1.75;
             return GridView.builder(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -117,51 +118,57 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
               ),
               itemCount: _labels.length,
               itemBuilder: (context, index) {
-            final selected = _selected == index;
-            return Semantics(
-              button: true,
-              selected: selected,
-              label: '${_labels[index]} service',
-              child: PremiumSurface(
-                padding: const EdgeInsets.all(12),
-                borderRadius: 20,
-                onTap: () => setState(() => _selected = index),
-                color: selected ? AppColors.blue.withValues(alpha: .16) : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
+                final selected = _selected == index;
+                return Semantics(
+                  button: true,
+                  selected: selected,
+                  label: '${_labels[index]} service',
+                  child: PremiumSurface(
+                    padding: const EdgeInsets.all(12),
+                    borderRadius: 20,
+                    onTap: () => setState(() => _selected = index),
+                    color: selected
+                        ? AppColors.blue.withValues(alpha: .16)
+                        : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(
-                          _icons[index],
-                          color: selected ? AppColors.blue : AppColors.muted,
-                          size: 21,
+                        Row(
+                          children: [
+                            Icon(
+                              _icons[index],
+                              color: selected
+                                  ? AppColors.blue
+                                  : AppColors.muted,
+                              size: 21,
+                            ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(
+                                _labels[index],
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            _labels[index],
-                            maxLines: 1,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                        Text(
+                          statuses[index],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: selected ? AppColors.blue : AppColors.muted,
                           ),
                         ),
                       ],
                     ),
-                    Text(
-                      statuses[index],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: selected ? AppColors.blue : AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+                  ),
+                );
+              },
             );
           },
         ),

@@ -34,8 +34,36 @@ class GmailController extends AsyncNotifier<GmailInbox?> {
   GoogleSignInAccount? _account;
   bool _initialized = false;
 
+  Future<GoogleSignIn> _ensureInitialized() async {
+    final signIn = GoogleSignIn.instance;
+    if (!_initialized) {
+      await signIn.initialize(
+        clientId: _googleIosClientId.isEmpty ? null : _googleIosClientId,
+        serverClientId: _googleClientId,
+      );
+      _initialized = true;
+    }
+    return signIn;
+  }
+
   @override
-  Future<GmailInbox?> build() async => null;
+  Future<GmailInbox?> build() async {
+    if (_googleClientId.isEmpty) return null;
+    try {
+      final signIn = await _ensureInitialized();
+      final attempt = signIn.attemptLightweightAuthentication();
+      final account = attempt == null ? null : await attempt;
+      if (account == null) return null;
+      final headers = await account.authorizationClient.authorizationHeaders(
+        const [_gmailScope],
+      );
+      if (headers == null) return null;
+      _account = account;
+      return await _fetch(account);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> connect() async {
     state = const AsyncLoading();
@@ -45,14 +73,7 @@ class GmailController extends AsyncNotifier<GmailInbox?> {
           'Google client ID is missing. Run with --dart-define=GOOGLE_CLIENT_ID=...',
         );
       }
-      final signIn = GoogleSignIn.instance;
-      if (!_initialized) {
-        await signIn.initialize(
-          clientId: _googleIosClientId.isEmpty ? null : _googleIosClientId,
-          serverClientId: _googleClientId,
-        );
-        _initialized = true;
-      }
+      final signIn = await _ensureInitialized();
       if (!signIn.supportsAuthenticate()) {
         throw StateError(
           'Google sign-in needs the provider button on this platform. Use Android or iOS for now.',
@@ -72,9 +93,12 @@ class GmailController extends AsyncNotifier<GmailInbox?> {
           );
         }
         if (error.code == GoogleSignInExceptionCode.canceled) {
+          final detail = error.description;
           throw StateError(
-            'Google sign-in was canceled. If you did not cancel it, check the '
-            'Android OAuth package name and SHA-1 in Google Cloud.',
+            'Google sign-in was canceled'
+            '${detail != null && detail.isNotEmpty ? ': $detail' : '.'} '
+            'If you did not cancel it, verify your Web client ID, OAuth test users, '
+            'and Android OAuth SHA-1 in Google Cloud.',
           );
         }
         rethrow;
