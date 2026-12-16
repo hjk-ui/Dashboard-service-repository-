@@ -7,10 +7,9 @@ import '../providers/ui_provider.dart';
 import 'premium_surface.dart';
 
 class ProfileView extends ConsumerWidget {
-  const ProfileView({super.key, this.email, this.weatherLocation});
+  const ProfileView({super.key, this.email});
 
   final String? email;
-  final String? weatherLocation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

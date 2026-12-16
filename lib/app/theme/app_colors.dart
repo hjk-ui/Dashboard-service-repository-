@@ -9,6 +9,5 @@ abstract final class AppColors {
   static const blue = Color(0xFF91B6FF);
   static const mint = Color(0xFF9EE1C1);
   static const coral = Color(0xFFFFB494);
-  static const weather = Color(0xFFDDEAFF);
   static const music = Color(0xFF1B2832);
 }

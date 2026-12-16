@@ -13,8 +13,7 @@ import 'uber_service_view.dart';
 import 'weather_card.dart';
 
 class ServicesHub extends ConsumerStatefulWidget {
-  const ServicesHub({super.key, this.onSyncAll});
-  final Future<void> Function()? onSyncAll;
+  const ServicesHub({super.key});
 
   @override
   ConsumerState<ServicesHub> createState() => _ServicesHubState();
@@ -98,17 +97,26 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
           style: TextStyle(color: AppColors.muted),
         ),
         const SizedBox(height: 22),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.75,
-          ),
-          itemCount: _labels.length,
-          itemBuilder: (context, index) {
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final columns = w >= 680 ? 4 : 2;
+            final ratio = w < 340
+                ? 1.45
+                : w >= 680
+                ? 1.55
+                : 1.75;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: ratio,
+              ),
+              itemCount: _labels.length,
+              itemBuilder: (context, index) {
             final selected = _selected == index;
             return Semantics(
               button: true,
@@ -152,6 +160,8 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
                   ],
                 ),
               ),
+            );
+          },
             );
           },
         ),

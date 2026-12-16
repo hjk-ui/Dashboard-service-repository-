@@ -36,15 +36,17 @@ class DashboardScreen extends ConsumerWidget {
     final emails = gmail.asData?.value?.messages ?? const <EmailModel>[];
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 420;
+    final wide = width >= 860;
     final dark = Theme.of(context).brightness == Brightness.dark;
     const sectionNames = ['Home', 'Services', 'Activity', 'Profile'];
     return Scaffold(
       extendBody: true,
-      appBar: _EditorialCurvedAppBar(
-        subtitlePill: tab == 0 ? 'dailyhub' : 'dailyhub · ${sectionNames[tab]}',
-        location: weather.asData?.value.location,
-        onRefresh: () => _refresh(ref),
-        onProfile: () => ref.read(navigationProvider.notifier).select(3),
+      appBar: _GradientHairlineAppBar(
+        label: tab == 0 ? 'dailyhub' : 'dailyhub · ${sectionNames[tab]}',
+        isLight: !dark,
+        hasNotification: emails.any((e) => e.isUnread),
+        onNotifications: () => ref.read(navigationProvider.notifier).select(2),
+        onToggleTheme: () => ref.read(themeModeProvider.notifier).toggle(),
       ),
       body: Stack(
         children: [
@@ -70,91 +72,153 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          SafeArea(
-            top: false,
-            bottom: false,
-            child: RefreshIndicator(
-              onRefresh: () => _refresh(ref),
-              child: CustomScrollView(
-                key: ValueKey(tab),
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 720),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            compact ? 18 : 28,
-                            18,
-                            compact ? 18 : 28,
-                            118,
-                          ),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 280),
-                            child: KeyedSubtree(
-                              key: ValueKey(tab),
-                              child: switch (tab) {
-                                0 => _home(ref),
-                                1 => ServicesHub(
-                                  onSyncAll: () => _refresh(ref),
+          Row(
+            children: [
+              if (wide)
+                _SideRail(
+                  selected: tab,
+                  onSelect: ref.read(navigationProvider.notifier).select,
+                ),
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: RefreshIndicator(
+                    onRefresh: () => _refresh(ref),
+                    child: CustomScrollView(
+                      key: ValueKey(tab),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: wide ? 1080 : 720,
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  compact ? 14 : 28,
+                                  18,
+                                  compact ? 14 : 28,
+                                  wide ? 32 : 118,
                                 ),
-                                2 => ActivityTimeline(
-                                  emails: emails,
-                                  weatherLocation:
-                                      weather.asData?.value.location,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 280),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(tab),
+                                    child: switch (tab) {
+                                      0 => _home(ref),
+                                      1 => const ServicesHub(),
+                                      2 => ActivityTimeline(
+                                        emails: emails,
+                                        weatherLocation:
+                                            weather.asData?.value.location,
+                                      ),
+                                      _ => ProfileView(
+                                        email: gmail.asData?.value?.email,
+                                      ),
+                                    },
+                                  ),
                                 ),
-                                _ => ProfileView(
-                                  email: gmail.asData?.value?.email,
-                                  weatherLocation:
-                                      weather.asData?.value.location,
-                                ),
-                              },
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
-      bottomNavigationBar: _BottomNavigation(
-        selected: tab,
-        onSelect: ref.read(navigationProvider.notifier).select,
-      ),
+      bottomNavigationBar: wide
+          ? null
+          : _BottomNavigation(
+              selected: tab,
+              onSelect: ref.read(navigationProvider.notifier).select,
+            ),
     );
   }
 
-  Widget _home(WidgetRef ref) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _entrance(0, const WeatherCard()),
-      const SizedBox(height: 14),
-      _entrance(
-        1,
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: InboxCard(
-                  onViewAll: () =>
-                      ref.read(navigationProvider.notifier).select(2),
+  Widget _home(WidgetRef ref) => LayoutBuilder(
+    builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      if (w >= 760) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 6,
+              child: Column(
+                children: [
+                  _entrance(0, const WeatherCard()),
+                  const SizedBox(height: 16),
+                  _entrance(2, const MusicCard()),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 5,
+              child: _entrance(
+                1,
+                Column(
+                  children: [
+                    InboxCard(
+                      onViewAll: () =>
+                          ref.read(navigationProvider.notifier).select(2),
+                    ),
+                    const SizedBox(height: 16),
+                    const TransportCard(),
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              const Expanded(child: TransportCard()),
-            ],
+            ),
+          ],
+        );
+      }
+      final narrow = w < 310;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _entrance(0, const WeatherCard()),
+          const SizedBox(height: 14),
+          _entrance(
+            1,
+            narrow
+                ? Column(
+                    children: [
+                      InboxCard(
+                        onViewAll: () =>
+                            ref.read(navigationProvider.notifier).select(2),
+                      ),
+                      const SizedBox(height: 12),
+                      const TransportCard(),
+                    ],
+                  )
+                : IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: InboxCard(
+                            onViewAll: () =>
+                                ref.read(navigationProvider.notifier).select(2),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(child: TransportCard()),
+                      ],
+                    ),
+                  ),
           ),
-        ),
-      ),
-      const SizedBox(height: 14),
-      _entrance(2, const MusicCard()),
-    ],
+          const SizedBox(height: 14),
+          _entrance(2, const MusicCard()),
+        ],
+      );
+    },
   );
   Widget _entrance(int order, Widget child) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: 1),
@@ -309,243 +373,232 @@ class _BottomNavigation extends StatelessWidget {
   }
 }
 
-class _EditorialCurvedAppBar extends StatelessWidget
-    implements PreferredSizeWidget {
-  const _EditorialCurvedAppBar({
-    required this.subtitlePill,
-    required this.onRefresh,
-    required this.onProfile,
-    this.location,
-  });
-
-  final String subtitlePill;
-  final String? location;
-  final VoidCallback onRefresh;
-  final VoidCallback onProfile;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(92);
-
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning, Vishal';
-    if (hour < 17) return 'Good afternoon, Vishal';
-    return 'Good evening, Vishal';
-  }
+class _SideRail extends StatelessWidget {
+  const _SideRail({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return CustomPaint(
-      painter: _CurvedHeaderPainter(dark: dark),
-      child: AppBar(
-        toolbarHeight: 84,
-        titleSpacing: 18,
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    const items = [
+      (Icons.home_rounded, 'Home'),
+      (Icons.grid_view_rounded, 'Services'),
+      (Icons.bolt_rounded, 'Activity'),
+      (Icons.person_rounded, 'Profile'),
+    ];
+    return SafeArea(
+      right: false,
+      child: Container(
+        width: 86,
+        margin: const EdgeInsets.fromLTRB(16, 18, 0, 24),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+        decoration: BoxDecoration(
+          color: dark
+              ? const Color(0xFF161B24).withValues(alpha: .82)
+              : Colors.white.withValues(alpha: .9),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: dark
+                ? Colors.white.withValues(alpha: .10)
+                : Theme.of(context).dividerColor,
+          ),
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _greeting(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.4,
-                color: dark ? Colors.white : const Color(0xFF15202E),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: dark
-                    ? Colors.white.withValues(alpha: .08)
-                    : Colors.black.withValues(alpha: .06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: dark
-                      ? Colors.white.withValues(alpha: .10)
-                      : Colors.black.withValues(alpha: .06),
+            for (var i = 0; i < items.length; i++) ...[
+              Semantics(
+                button: true,
+                selected: selected == i,
+                label: items[i].$2,
+                child: InkWell(
+                  onTap: () => onSelect(i),
+                  borderRadius: BorderRadius.circular(18),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      gradient: selected == i
+                          ? const LinearGradient(
+                              colors: [Color(0xFF8DB3FF), Color(0xFF6B97F8)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          items[i].$1,
+                          size: 21,
+                          color: selected == i
+                              ? const Color(0xFF0A1426)
+                              : AppColors.muted,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          items[i].$2,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: selected == i
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                            color: selected == i
+                                ? const Color(0xFF0A1426)
+                                : AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.mint,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    subtitlePill,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: dark
-                          ? Colors.white.withValues(alpha: .86)
-                          : const Color(0xFF334155),
-                    ),
-                  ),
-                  if (location != null) ...[
-                    Text(
-                      ' · $location',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+              if (i < items.length - 1) const SizedBox(height: 8),
+            ],
           ],
         ),
-        actions: [
-          Tooltip(
-            message: 'Sync all',
-            child: InkWell(
-              onTap: onRefresh,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: dark
-                      ? Colors.white.withValues(alpha: .08)
-                      : const Color(0xFFEFF2F6),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: dark
-                        ? Colors.white.withValues(alpha: .12)
-                        : const Color(0xFFE1E6ED),
-                  ),
-                ),
-                child: Icon(
-                  Icons.sync_rounded,
-                  size: 19,
-                  color: dark ? Colors.white : const Color(0xFF1E293B),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Padding(
-            padding: const EdgeInsets.only(right: 18),
-            child: InkWell(
-              onTap: onProfile,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF9EE1C1), Color(0xFF6B97F8)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.blue.withValues(alpha: .32),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'V',
-                  style: TextStyle(
-                    color: Color(0xFF0A1426),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _CurvedHeaderPainter extends CustomPainter {
-  const _CurvedHeaderPainter({required this.dark});
-  final bool dark;
+class _GradientHairlineAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const _GradientHairlineAppBar({
+    required this.label,
+    required this.isLight,
+    required this.hasNotification,
+    required this.onNotifications,
+    required this.onToggleTheme,
+  });
+
+  final String label;
+  final bool isLight;
+  final bool hasNotification;
+  final VoidCallback onNotifications;
+  final VoidCallback onToggleTheme;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final curvePath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height - 14)
-      ..quadraticBezierTo(
-        size.width * 0.5,
-        size.height + 6,
-        0,
-        size.height - 14,
-      )
-      ..close();
+  Size get preferredSize => const Size.fromHeight(58);
 
-    final fillPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: dark
-            ? const [Color(0xFF121A26), Color(0xFF0D131D)]
-            : const [Color(0xFFFFFFFF), Color(0xFFF3F6FA)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawPath(curvePath, fillPaint);
-
-    final edgePath = Path()
-      ..moveTo(0, size.height - 14)
-      ..quadraticBezierTo(
-        size.width * 0.5,
-        size.height + 6,
-        size.width,
-        size.height - 14,
-      );
-
-    final glowPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          Colors.transparent,
-          (dark ? const Color(0xFF56B9FF) : AppColors.blue)
-              .withValues(alpha: dark ? .55 : .35),
-          Colors.transparent,
+  @override
+  Widget build(BuildContext context) {
+    final dark = !isLight;
+    return AppBar(
+      toolbarHeight: 57,
+      titleSpacing: 20,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      centerTitle: false,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => LinearGradient(
+                colors: dark
+                    ? const [Color(0xFF5D9BFF), Color(0xFFEAF2FF)]
+                    : const [Color(0xFF2B62E8), Color(0xFF0F172A)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ).createShader(bounds),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.6,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: AppColors.mint,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.mint.withValues(alpha: .7),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
         ],
-      ).createShader(Rect.fromLTWH(0, size.height - 18, size.width, 24))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
-    canvas.drawPath(edgePath, glowPaint);
-
-    final crispPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          Colors.transparent,
-          (dark ? const Color(0xFF8CD3FF) : AppColors.blue)
-              .withValues(alpha: dark ? .75 : .45),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromLTWH(0, size.height - 18, size.width, 24))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    canvas.drawPath(edgePath, crispPaint);
+      ),
+      actions: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            IconButton(
+              tooltip: 'Activity',
+              onPressed: onNotifications,
+              icon: Icon(
+                Icons.notifications_none_rounded,
+                size: 22,
+                color: dark
+                    ? Colors.white.withValues(alpha: .85)
+                    : const Color(0xFF1E293B),
+              ),
+            ),
+            if (hasNotification)
+              Positioned(
+                right: 11,
+                top: 12,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: AppColors.coral,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: IconButton(
+            tooltip: isLight ? 'Dark mode' : 'Light mode',
+            onPressed: onToggleTheme,
+            icon: Icon(
+              isLight ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+              size: 21,
+              color: dark
+                  ? Colors.white.withValues(alpha: .85)
+                  : const Color(0xFF1E293B),
+            ),
+          ),
+        ),
+      ],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.transparent,
+                dark
+                    ? Colors.white.withValues(alpha: .12)
+                    : Colors.black.withValues(alpha: .08),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _CurvedHeaderPainter oldDelegate) =>
-      oldDelegate.dark != dark;
 }

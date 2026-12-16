@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/ui_provider.dart';
-import '../screens/dashboard_screen.dart';
+import '../screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 class DashboardApp extends ConsumerWidget {
@@ -14,6 +14,6 @@ class DashboardApp extends ConsumerWidget {
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: ref.watch(themeModeProvider),
-    home: const DashboardScreen(),
+    home: const SplashScreen(),
   );
 }

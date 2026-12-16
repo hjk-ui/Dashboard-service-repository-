@@ -1,8 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme/app_colors.dart';
@@ -119,38 +121,34 @@ class UberServiceView extends ConsumerWidget {
                     driverPosition: driverPosition,
                   ),
                   const SizedBox(height: 14),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    child: Row(
-                      key: ValueKey(location),
-                      children: [
-                        const Icon(
-                          Icons.my_location_rounded,
-                          size: 16,
-                          color: AppColors.blue,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            location,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          distance,
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.my_location_rounded,
+                        size: 16,
+                        color: AppColors.blue,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      Text(
+                        distance,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const Divider(height: 22),
                   Row(
@@ -261,11 +259,16 @@ class _LiveDriverMap extends StatelessWidget {
       (pickup.latitude + driverPosition.latitude) / 2,
       (pickup.longitude + driverPosition.longitude) / 2,
     );
+    final dLng = pickup.longitude - driverPosition.longitude;
+    final dLat = pickup.latitude - driverPosition.latitude;
+    final heading = math.atan2(dLng, dLat);
+
+    final mapHeight = MediaQuery.sizeOf(context).width >= 680 ? 240.0 : 185.0;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        height: 185,
+        height: mapHeight,
         width: double.infinity,
         decoration: BoxDecoration(
           color: dark ? const Color(0xFF0F141C) : const Color(0xFFEAF0F7),
@@ -328,26 +331,9 @@ class _LiveDriverMap extends StatelessWidget {
                     ),
                     Marker(
                       point: driverPosition,
-                      width: 40,
-                      height: 40,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.blue,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.blue.withValues(alpha: .55),
-                              blurRadius: 12,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.two_wheeler_rounded,
-                          color: Color(0xFF0A1426),
-                          size: 21,
-                        ),
-                      ),
+                      width: 52,
+                      height: 52,
+                      child: _UberBikeRiderMarker(angle: heading),
                     ),
                   ],
                 ),
@@ -391,6 +377,141 @@ class _LiveDriverMap extends StatelessWidget {
       ),
     );
   }
+}
+
+class _UberBikeRiderMarker extends StatelessWidget {
+  const _UberBikeRiderMarker({required this.angle});
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: angle,
+      child: CustomPaint(
+        size: const Size(52, 52),
+        painter: _BikeRiderPainter(),
+      ),
+    );
+  }
+}
+
+class _BikeRiderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+
+    // Soft ground shadow under the bike
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx + 1.5, cy + 2), width: 20, height: 38),
+      Paint()
+        ..color = Colors.black.withValues(alpha: .35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+
+    // Headlight beam pointing forward (upwards at angle 0)
+    final beam = Path()
+      ..moveTo(cx - 3, cy - 17)
+      ..lineTo(cx - 9, cy - 26)
+      ..lineTo(cx + 9, cy - 26)
+      ..lineTo(cx + 3, cy - 17)
+      ..close();
+    canvas.drawPath(
+      beam,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            const Color(0xFFFFF3B0).withValues(alpha: .55),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(cx - 10, cy - 26, 20, 10)),
+    );
+
+    // Front & rear tires
+    final tirePaint = Paint()..color = const Color(0xFF181C24);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy - 14), width: 5.5, height: 10),
+        const Radius.circular(3),
+      ),
+      tirePaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy + 13), width: 6.5, height: 11),
+        const Radius.circular(3),
+      ),
+      tirePaint,
+    );
+
+    // Bike body / fairing (white/silver Uber Moto scooter)
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy), width: 10, height: 24),
+        const Radius.circular(5),
+      ),
+      Paint()..color = const Color(0xFFF3F6FA),
+    );
+
+    // Handlebars
+    canvas.drawLine(
+      Offset(cx - 9, cy - 9),
+      Offset(cx + 9, cy - 9),
+      Paint()
+        ..color = const Color(0xFF2B333E)
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Rider jacket / shoulders & arms reaching to handlebars
+    final jacketPaint = Paint()..color = const Color(0xFF1E293B);
+    canvas.drawLine(
+      Offset(cx - 6, cy + 1),
+      Offset(cx - 8, cy - 8),
+      Paint()
+        ..color = const Color(0xFF1E293B)
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      Offset(cx + 6, cy + 1),
+      Offset(cx + 8, cy - 8),
+      Paint()
+        ..color = const Color(0xFF1E293B)
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy + 3), width: 14, height: 11),
+        const Radius.circular(5),
+      ),
+      jacketPaint,
+    );
+
+    // Rider helmet + visor
+    canvas.drawCircle(
+      Offset(cx, cy - 1),
+      6.2,
+      Paint()..color = AppColors.mint,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(cx, cy - 1), radius: 5.4),
+      -math.pi * 0.8,
+      math.pi * 0.6,
+      false,
+      Paint()
+        ..color = const Color(0xFF0F172A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _PreviousRideRow extends StatelessWidget {

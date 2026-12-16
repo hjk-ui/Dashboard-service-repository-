@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,15 +9,67 @@ import '../screens/spotify_search_screen.dart';
 import 'premium_surface.dart';
 import 'shimmer_skeleton.dart';
 
-class MusicCard extends ConsumerWidget {
+class MusicCard extends ConsumerStatefulWidget {
   const MusicCard({super.key});
+
+  @override
+  ConsumerState<MusicCard> createState() => _MusicCardState();
+}
+
+class _MusicCardState extends ConsumerState<MusicCard> {
+  Timer? _ticker;
+  Duration _extraElapsed = Duration.zero;
+  Duration? _lastBaseProgress;
+  String? _lastTrackKey;
+  bool _wasPlaying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_wasPlaying) return;
+      setState(() {
+        _extraElapsed += const Duration(seconds: 1);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
   String _time(Duration value) =>
       '${value.inMinutes}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(spotifyProvider);
     final session = state.asData?.value;
     final track = session?.track;
+
+    if (track == null) {
+      _wasPlaying = false;
+      _extraElapsed = Duration.zero;
+      _lastBaseProgress = null;
+      _lastTrackKey = null;
+    } else {
+      final key = '${track.title}|${track.artist}';
+      if (_lastTrackKey != key || _lastBaseProgress != track.progress) {
+        _lastTrackKey = key;
+        _lastBaseProgress = track.progress;
+        _extraElapsed = Duration.zero;
+      }
+      _wasPlaying = track.isPlaying;
+    }
+
+    final liveProgress = track == null
+        ? Duration.zero
+        : (track.progress + _extraElapsed > track.duration &&
+                track.duration > Duration.zero)
+            ? track.duration
+            : track.progress + _extraElapsed;
     return PremiumSurface(
       color: Theme.of(context).brightness == Brightness.dark
           ? AppColors.music
@@ -181,7 +235,7 @@ class MusicCard extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: track.duration.inMilliseconds == 0
                     ? 0
-                    : (track.progress.inMilliseconds /
+                    : (liveProgress.inMilliseconds /
                               track.duration.inMilliseconds)
                           .clamp(0, 1),
                 minHeight: 4,
@@ -193,7 +247,7 @@ class MusicCard extends ConsumerWidget {
             Row(
               children: [
                 Text(
-                  _time(track.progress),
+                  _time(liveProgress),
                   style: const TextStyle(color: AppColors.muted, fontSize: 10),
                 ),
                 const Spacer(),

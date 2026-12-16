@@ -8,41 +8,6 @@ import 'shimmer_skeleton.dart';
 class WeatherCard extends ConsumerWidget {
   const WeatherCard({super.key});
 
-  Future<void> _chooseCity(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    final city = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Weather location'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Enter a city'),
-          onSubmitted: (value) => Navigator.pop(context, value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, ''),
-            child: const Text('Use my location'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Show weather'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (city == null) return;
-    if (city.isEmpty) {
-      ref.read(weatherCityProvider.notifier).useDevice();
-      ref.invalidate(weatherProvider);
-    } else {
-      ref.read(weatherCityProvider.notifier).select(city);
-    }
-  }
-
   IconData _icon(int code) => code <= 1
       ? Icons.wb_sunny_rounded
       : code <= 3
@@ -117,24 +82,6 @@ class WeatherCard extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Choose weather location',
-                        onPressed: () => _chooseCity(context, ref),
-                        icon: const Icon(
-                          Icons.edit_location_alt_outlined,
-                          color: ink,
-                          size: 20,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh weather',
-                        onPressed: () => ref.invalidate(weatherProvider),
-                        icon: const Icon(
-                          Icons.refresh_rounded,
-                          color: ink,
-                          size: 20,
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -167,11 +114,7 @@ class WeatherCard extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          ShimmerBox(
-                            width: 64,
-                            height: 64,
-                            borderRadius: 32,
-                          ),
+                          ShimmerBox(width: 64, height: 64, borderRadius: 32),
                         ],
                       ),
                     ),
@@ -197,59 +140,70 @@ class WeatherCard extends ConsumerWidget {
                     data: (value) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${value.temperature.round()}°',
-                                    style: const TextStyle(
-                                      color: ink,
-                                      fontSize: 52,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -2.2,
-                                      height: 1.05,
-                                    ),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final compact = constraints.maxWidth < 290;
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${value.temperature.round()}°',
+                                        style: TextStyle(
+                                          color: ink,
+                                          fontSize: compact ? 42 : 52,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -2.2,
+                                          height: 1.05,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        value.location,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: ink,
+                                          fontSize: compact ? 15 : 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        value.description,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: subInk,
+                                          fontSize: compact ? 12 : 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    value.location,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: ink,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                ),
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: .86, end: 1),
+                                  duration: const Duration(milliseconds: 900),
+                                  curve: Curves.easeOutBack,
+                                  builder: (context, scale, child) =>
+                                      Transform.scale(
+                                        scale: scale,
+                                        child: child,
+                                      ),
+                                  child: Icon(
+                                    _icon(value.code),
+                                    color: Colors.white.withValues(alpha: .94),
+                                    size: compact ? 50 : 64,
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    value.description,
-                                    style: TextStyle(
-                                      color: subInk,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            TweenAnimationBuilder<double>(
-                              tween: Tween(begin: .86, end: 1),
-                              duration: const Duration(milliseconds: 900),
-                              curve: Curves.easeOutBack,
-                              builder: (context, scale, child) =>
-                                  Transform.scale(scale: scale, child: child),
-                              child: Icon(
-                                _icon(value.code),
-                                color: Colors.white.withValues(alpha: .94),
-                                size: 64,
-                              ),
-                            ),
-                          ],
+                                ),
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 10),
                         Text(

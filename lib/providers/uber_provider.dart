@@ -28,24 +28,18 @@ class UberOverview {
   const UberOverview({
     required this.etaMinutes,
     required this.productName,
-    required this.fareEstimate,
     required this.driverName,
     required this.driverRating,
     required this.vehicleInfo,
-    required this.pickupLabel,
-    required this.dropoffLabel,
     required this.recentRide,
     required this.previousRides,
   });
 
   final int etaMinutes;
   final String productName;
-  final String fareEstimate;
   final String driverName;
   final String driverRating;
   final String vehicleInfo;
-  final String pickupLabel;
-  final String dropoffLabel;
   final RideModel recentRide;
   final List<RideModel> previousRides;
 
@@ -72,7 +66,7 @@ class _WaypointOffset {
 
 const _waypointOffsets = [
   _WaypointOffset(
-    location: 'Sector 17 Plaza',
+    location: 'Sector 17 Plaza, Chandigarh',
     distance: '1.2 km away',
     etaMinutes: 4,
     progress: 0.16,
@@ -80,7 +74,7 @@ const _waypointOffsets = [
     dLng: -0.0095,
   ),
   _WaypointOffset(
-    location: 'Madhya Marg',
+    location: 'Madhya Marg, Chandigarh',
     distance: '850 m away',
     etaMinutes: 3,
     progress: 0.38,
@@ -88,7 +82,7 @@ const _waypointOffsets = [
     dLng: -0.0064,
   ),
   _WaypointOffset(
-    location: 'Sector 22 Market',
+    location: 'Sector 22 Market, Chandigarh',
     distance: '450 m away',
     etaMinutes: 2,
     progress: 0.62,
@@ -96,7 +90,7 @@ const _waypointOffsets = [
     dLng: -0.0035,
   ),
   _WaypointOffset(
-    location: 'Near Aroma Chowk',
+    location: 'Near Aroma Chowk, Chandigarh',
     distance: '180 m away',
     etaMinutes: 1,
     progress: 0.84,
@@ -104,7 +98,7 @@ const _waypointOffsets = [
     dLng: -0.0014,
   ),
   _WaypointOffset(
-    location: 'Arriving at pickup',
+    location: 'Arriving at your location',
     distance: 'Outside now',
     etaMinutes: 1,
     progress: 0.96,
@@ -150,12 +144,9 @@ final uberProvider = FutureProvider<UberOverview>((ref) async {
   return UberOverview(
     etaMinutes: 2,
     productName: 'Uber Moto',
-    fareEstimate: '₹65–₹85',
     driverName: 'Arjun Sharma',
     driverRating: '4.9',
     vehicleInfo: 'Honda Activa · PB 01 C 4821',
-    pickupLabel: 'Current Location',
-    dropoffLabel: 'Elante Mall',
     recentRide: RideModel(
       title: 'Uber Moto · 2 min away',
       subtitle: 'Bike pickup nearby · Est. ₹65–₹85',

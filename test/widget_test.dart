@@ -35,6 +35,7 @@ void main() {
           child: const DashboardApp(),
         ),
       );
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(
         Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
@@ -47,28 +48,35 @@ void main() {
       expect(find.text('2 min away · Uber Moto'), findsOneWidget);
       expect(find.text('Music'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Services').last);
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('Your services'), findsOneWidget);
       expect(find.text('dailyhub · Services'), findsOneWidget);
       expect(find.text('24°'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Gmail service'));
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('Connect Gmail'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Uber service'));
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('Recent ride · Driver on the way'), findsOneWidget);
       expect(find.text('Previous rides'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Spotify service'));
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('Connect Spotify'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Activity').last);
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('dailyhub · Activity'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Profile').last);
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('dailyhub · Profile'), findsOneWidget);
       expect(find.text('Light appearance'), findsOneWidget);
       await tester.tap(find.byType(SwitchListTile));
+      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.byType(SwitchListTile), findsOneWidget);
     },
