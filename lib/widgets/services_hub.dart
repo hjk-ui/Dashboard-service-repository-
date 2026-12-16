@@ -107,6 +107,7 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
                 ? 1.55
                 : 1.75;
             return GridView.builder(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
