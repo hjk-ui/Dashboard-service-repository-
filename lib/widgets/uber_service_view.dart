@@ -42,7 +42,7 @@ class UberServiceView extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Could not load Uber status',
+              'Could not load the ride preview',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -64,6 +64,17 @@ class UberServiceView extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'DEMO RIDE · Sample driver, ETA, route, and history. Your real rides are available in Uber.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
             PremiumSurface(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -88,7 +99,7 @@ class UberServiceView extends ConsumerWidget {
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          'Recent ride · Driver on the way',
+                          'Sample ride · Driver on the way',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -219,7 +230,7 @@ class UberServiceView extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Previous rides',
+              'Sample ride history',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 10),
@@ -243,10 +254,7 @@ class UberServiceView extends ConsumerWidget {
 }
 
 class _LiveDriverMap extends StatelessWidget {
-  const _LiveDriverMap({
-    required this.pickup,
-    required this.driverPosition,
-  });
+  const _LiveDriverMap({required this.pickup, required this.driverPosition});
 
   final LatLng pickup;
   final LatLng driverPosition;
@@ -291,8 +299,7 @@ class _LiveDriverMap extends StatelessWidget {
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.service_dashboard',
                 ),
                 PolylineLayer(
@@ -361,7 +368,7 @@ class _LiveDriverMap extends StatelessWidget {
                     ),
                     SizedBox(width: 5),
                     Text(
-                      'Live bike tracking',
+                      'Simulated route',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -369,6 +376,18 @@ class _LiveDriverMap extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+            const Positioned(
+              right: 8,
+              bottom: 6,
+              child: Text(
+                '© OpenStreetMap contributors',
+                style: TextStyle(
+                  fontSize: 9,
+                  color: Colors.black,
+                  backgroundColor: Colors.white,
                 ),
               ),
             ),
@@ -492,11 +511,7 @@ class _BikeRiderPainter extends CustomPainter {
     );
 
     // Rider helmet + visor
-    canvas.drawCircle(
-      Offset(cx, cy - 1),
-      6.2,
-      Paint()..color = AppColors.mint,
-    );
+    canvas.drawCircle(Offset(cx, cy - 1), 6.2, Paint()..color = AppColors.mint);
     canvas.drawArc(
       Rect.fromCircle(center: Offset(cx, cy - 1), radius: 5.4),
       -math.pi * 0.8,

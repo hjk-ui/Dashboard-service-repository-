@@ -56,7 +56,6 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
     final weather = ref.watch(weatherProvider);
     final gmail = ref.watch(gmailProvider);
     final spotify = ref.watch(spotifyProvider);
-    final uber = ref.watch(uberProvider);
     final statuses = [
       weather.isLoading
           ? 'Updating'
@@ -70,11 +69,7 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
           : gmail.asData?.value == null
           ? 'Connect account'
           : 'Connected',
-      uber.isLoading
-          ? 'Updating'
-          : uber.asData?.value != null
-          ? '${uber.asData!.value.etaMinutes}m ETA'
-          : 'Opens Uber',
+      'Booking link · demo ride',
       spotify.isLoading
           ? 'Connecting'
           : spotify.hasError
@@ -194,7 +189,7 @@ class _ServicesHubState extends ConsumerState<ServicesHub> {
           child: KeyedSubtree(
             key: ValueKey(_selected),
             child: switch (_selected) {
-              0 => const WeatherCard(),
+              0 => const WeatherCard(expanded: true),
               1 => const InboxCard(expanded: true),
               2 => const UberServiceView(),
               _ => const MusicCard(),

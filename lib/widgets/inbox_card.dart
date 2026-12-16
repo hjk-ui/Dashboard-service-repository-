@@ -62,6 +62,15 @@ class InboxCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
+          if (inbox?.messages.isNotEmpty == true) ...[
+            const SizedBox(height: 6),
+            Text(
+              inbox!.messages.first.subject,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ],
         ],
       ),
     );

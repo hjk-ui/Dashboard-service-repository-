@@ -6,7 +6,42 @@ import '../providers/dashboard_provider.dart';
 import 'shimmer_skeleton.dart';
 
 class WeatherCard extends ConsumerWidget {
-  const WeatherCard({super.key});
+  const WeatherCard({super.key, this.expanded = false});
+  final bool expanded;
+
+  Future<void> _chooseCity(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController();
+    final city = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Weather location'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Enter a city'),
+          onSubmitted: (value) => Navigator.pop(context, value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, ''),
+            child: const Text('Use my location'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Show weather'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (city == null) return;
+    if (city.isEmpty) {
+      ref.read(weatherCityProvider.notifier).useDevice();
+      ref.invalidate(weatherProvider);
+    } else {
+      ref.read(weatherCityProvider.notifier).select(city);
+    }
+  }
 
   IconData _icon(int code) => code <= 1
       ? Icons.wb_sunny_rounded
@@ -81,6 +116,20 @@ class WeatherCard extends ConsumerWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                      ),
+                      if (expanded)
+                        IconButton(
+                          tooltip: 'Choose weather location',
+                          onPressed: () => _chooseCity(context, ref),
+                          icon: const Icon(
+                            Icons.edit_location_alt_outlined,
+                            color: ink,
+                          ),
+                        ),
+                      IconButton(
+                        tooltip: 'Refresh weather',
+                        onPressed: () => ref.invalidate(weatherProvider),
+                        icon: const Icon(Icons.refresh_rounded, color: ink),
                       ),
                     ],
                   ),
@@ -212,6 +261,82 @@ class WeatherCard extends ConsumerWidget {
                               : 'Updated ${DateFormat.jm().format(value.updatedAt!)} · Open-Meteo',
                           style: TextStyle(color: subInk, fontSize: 11),
                         ),
+                        const SizedBox(height: 7),
+                        Text(
+                          'High ${value.high.round()}°  ·  Low ${value.low.round()}°',
+                          style: TextStyle(color: subInk, fontSize: 12),
+                        ),
+                        if (expanded) ...[
+                          const SizedBox(height: 16),
+                          Wrap(
+                            spacing: 18,
+                            runSpacing: 8,
+                            children: [
+                              Text(
+                                'Feels like ${value.feelsLike.round()}°',
+                                style: const TextStyle(color: ink),
+                              ),
+                              if (value.humidity != null)
+                                Text(
+                                  'Humidity ${value.humidity}%',
+                                  style: const TextStyle(color: ink),
+                                ),
+                              if (value.windSpeed != null)
+                                Text(
+                                  'Wind ${value.windSpeed!.round()} km/h',
+                                  style: const TextStyle(color: ink),
+                                ),
+                            ],
+                          ),
+                          if (value.hourly.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              'Next hours',
+                              style: TextStyle(
+                                color: subInk,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final hour in value.hourly) ...[
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 20),
+                                      child: Column(
+                                        children: [
+                                          Text(
+                                            DateFormat.j().format(hour.time),
+                                            style: const TextStyle(
+                                              color: ink,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Icon(
+                                            _icon(hour.code),
+                                            color: ink,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${hour.temperature.round()}°',
+                                            style: const TextStyle(
+                                              color: ink,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ],
                     ),
                   ),

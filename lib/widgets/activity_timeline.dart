@@ -5,10 +5,10 @@ import 'package:intl/intl.dart';
 import '../app/theme/app_colors.dart';
 import '../models/email_model.dart';
 import '../providers/gmail_provider.dart';
-import '../providers/uber_provider.dart';
+import '../providers/spotify_provider.dart';
 import 'premium_surface.dart';
 
-enum _ActivityFilter { all, email, weather, rides }
+enum _ActivityFilter { all, email, weather, rides, music }
 
 class ActivityTimeline extends ConsumerStatefulWidget {
   const ActivityTimeline({
@@ -61,7 +61,7 @@ class _ActivityTimelineState extends ConsumerState<ActivityTimeline> {
     return list.take(8).toList();
   }
 
-  List<_TimelineEvent> _buildOtherEvents(UberOverview? uber) {
+  List<_TimelineEvent> _buildOtherEvents(SpotifyTrack? track) {
     final events = <_TimelineEvent>[];
     if ((_filter == _ActivityFilter.all ||
             _filter == _ActivityFilter.weather) &&
@@ -94,11 +94,27 @@ class _ActivityTimelineState extends ConsumerState<ActivityTimeline> {
           tagFgLight: const Color(0xFF3730A3),
           tagBgDark: AppColors.blue.withValues(alpha: .18),
           tagFgDark: AppColors.blue,
-          timeLabel: uber != null ? '2m ago' : 'Ready',
-          title: uber?.recentRide.title ?? 'Uber shortcut active',
-          subtitle:
-              uber?.recentRide.subtitle ??
-              'Tap Rides on Home to book a trip anytime.',
+          timeLabel: 'Ready',
+          title: 'Book a ride with Uber',
+          subtitle: 'Opens Uber to choose a destination and confirm a booking.',
+        ),
+      );
+    }
+    if (track != null &&
+        (_filter == _ActivityFilter.all || _filter == _ActivityFilter.music)) {
+      events.add(
+        _TimelineEvent(
+          icon: Icons.music_note_rounded,
+          iconBg: AppColors.mint,
+          serviceName: 'Spotify',
+          tagLabel: track.isPlaying ? 'Playing' : 'Paused',
+          tagBgLight: const Color(0xFFD1FAE5),
+          tagFgLight: const Color(0xFF047857),
+          tagBgDark: AppColors.mint.withValues(alpha: .18),
+          tagFgDark: AppColors.mint,
+          timeLabel: 'Now',
+          title: track.title,
+          subtitle: track.artist,
         ),
       );
     }
@@ -108,8 +124,8 @@ class _ActivityTimelineState extends ConsumerState<ActivityTimeline> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final uber = ref.watch(uberProvider).asData?.value;
     final vipSenders = _buildVipSenders();
+    final track = ref.watch(spotifyProvider).asData?.value.track;
 
     final showEmails =
         _filter == _ActivityFilter.all || _filter == _ActivityFilter.email;
@@ -125,7 +141,7 @@ class _ActivityTimelineState extends ConsumerState<ActivityTimeline> {
     }
 
     final otherEvents = _selectedSender == null
-        ? _buildOtherEvents(uber)
+        ? _buildOtherEvents(track)
         : const <_TimelineEvent>[];
     final isEmpty = emails.isEmpty && otherEvents.isEmpty;
 
@@ -134,6 +150,7 @@ class _ActivityTimelineState extends ConsumerState<ActivityTimeline> {
       (_ActivityFilter.email, 'Email'),
       (_ActivityFilter.weather, 'Weather'),
       (_ActivityFilter.rides, 'Rides'),
+      (_ActivityFilter.music, 'Music'),
     ];
 
     return Column(
@@ -299,8 +316,7 @@ class _ActivityTimelineState extends ConsumerState<ActivityTimeline> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
-                    onPressed: () =>
-                        ref.read(gmailProvider.notifier).connect(),
+                    onPressed: () => ref.read(gmailProvider.notifier).connect(),
                     child: const Text('Connect'),
                   ),
                 ],
@@ -743,7 +759,10 @@ class _SmartEmailBubble extends StatelessWidget {
               email.subject,
               maxLines: expanded ? 3 : 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             if (email.preview.isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -794,10 +813,7 @@ class _TimelineEvent {
 }
 
 class _SmartServiceBubble extends StatelessWidget {
-  const _SmartServiceBubble({
-    required this.event,
-    required this.alignRight,
-  });
+  const _SmartServiceBubble({required this.event, required this.alignRight});
 
   final _TimelineEvent event;
   final bool alignRight;

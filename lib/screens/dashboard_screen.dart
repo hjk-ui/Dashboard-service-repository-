@@ -242,6 +242,7 @@ class _BottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final compact = MediaQuery.sizeOf(context).width < 360;
     const icons = [
       Icons.home_rounded,
       Icons.grid_view_rounded,
@@ -254,7 +255,12 @@ class _BottomNavigation extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: Container(
-          margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+          margin: EdgeInsets.fromLTRB(
+            compact ? 10 : 18,
+            0,
+            compact ? 10 : 18,
+            10,
+          ),
           constraints: const BoxConstraints(maxWidth: 420),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
@@ -271,8 +277,8 @@ class _BottomNavigation extends StatelessWidget {
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 6 : 10,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
@@ -302,7 +308,9 @@ class _BottomNavigation extends StatelessWidget {
                             curve: Curves.easeOutCubic,
                             height: 46,
                             padding: EdgeInsets.symmetric(
-                              horizontal: selected == i ? 18 : 16,
+                              horizontal: selected == i
+                                  ? (compact ? 12 : 18)
+                                  : (compact ? 10 : 16),
                             ),
                             decoration: BoxDecoration(
                               gradient: selected == i
