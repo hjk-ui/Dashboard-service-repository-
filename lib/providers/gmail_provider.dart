@@ -153,16 +153,17 @@ class GmailController extends AsyncNotifier<GmailInbox?> {
       return jsonDecode(response.body) as Map<String, dynamic>;
     }
 
-    final profile = await get(
-      Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/profile'),
-    );
-    final list = await get(
-      Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/messages', {
-        'maxResults': '20',
-        'labelIds': 'INBOX',
-        'pageToken': ?pageToken,
-      }),
-    );
+    final (profile, inboxLabel, list) = await (
+      get(Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/profile')),
+      get(Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/labels/INBOX')),
+      get(
+        Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/messages', {
+          'maxResults': '20',
+          'labelIds': 'INBOX',
+          'pageToken': ?pageToken,
+        }),
+      ),
+    ).wait;
     final refs = (list['messages'] as List<dynamic>? ?? [])
         .cast<Map<String, dynamic>>();
     final messages = await Future.wait(
@@ -205,10 +206,13 @@ class GmailController extends AsyncNotifier<GmailInbox?> {
         );
       }),
     );
+    final allMessages = [...?previous?.messages, ...messages];
+    final unreadFromLabel = (inboxLabel['messagesUnread'] as num?)?.toInt();
     return GmailInbox(
       email: profile['emailAddress'] as String? ?? account.email,
-      unreadCount: (profile['messagesUnread'] as num?)?.toInt() ?? 0,
-      messages: [...?previous?.messages, ...messages],
+      unreadCount:
+          unreadFromLabel ?? allMessages.where((m) => m.isUnread).length,
+      messages: allMessages,
       nextPageToken: list['nextPageToken'] as String?,
     );
   }
