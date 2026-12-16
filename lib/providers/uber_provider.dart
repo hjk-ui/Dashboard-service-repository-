@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/ride_model.dart';
@@ -107,29 +106,9 @@ const _waypointOffsets = [
   ),
 ];
 
-/// Resolves the user's real GPS location when available, falling back to a default city center.
+/// Static Chandigarh pickup coordinates for mock-data mode.
 final uberPickupLocationProvider = FutureProvider<LatLng>((ref) async {
-  try {
-    final enabled = await Geolocator.isLocationServiceEnabled();
-    if (!enabled) return _defaultPickup;
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      return _defaultPickup;
-    }
-    final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.medium,
-        timeLimit: Duration(seconds: 4),
-      ),
-    );
-    return LatLng(pos.latitude, pos.longitude);
-  } catch (_) {
-    return _defaultPickup;
-  }
+  return _defaultPickup;
 });
 
 List<LatLng> uberRoutePoints(LatLng pickup) => [

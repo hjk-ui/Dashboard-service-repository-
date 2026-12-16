@@ -44,7 +44,7 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
       expect(find.text('dailyhub'), findsOneWidget);
       expect(find.text('24°'), findsOneWidget);
-      expect(find.text('Connect Gmail'), findsOneWidget);
+      expect(find.text('3 unread'), findsOneWidget);
       expect(find.text('2 min away · Uber Moto'), findsOneWidget);
       expect(find.text('Music'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Services').last);
@@ -56,7 +56,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Gmail service'));
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
-      expect(find.text('Connect Gmail'), findsOneWidget);
+      expect(find.text('Maya Lin'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Uber service'));
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();

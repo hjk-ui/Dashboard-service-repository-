@@ -1,17 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
 
 import '../models/email_model.dart';
-
-const _gmailScope = 'https://www.googleapis.com/auth/gmail.readonly';
-const _googleClientId = String.fromEnvironment(
-  'GOOGLE_CLIENT_ID',
-  defaultValue: '290540154533-jnp73a0kj76iq8mkg7s5k3bhv4efh9jt.apps.googleusercontent.com',
-);
-const _googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
 
 class GmailInbox {
   const GmailInbox({
@@ -31,161 +20,95 @@ final gmailProvider = AsyncNotifierProvider<GmailController, GmailInbox?>(
 );
 
 class GmailController extends AsyncNotifier<GmailInbox?> {
-  GoogleSignInAccount? _account;
-  bool _initialized = false;
+  List<EmailModel> _mockEmails() {
+    final now = DateTime.now();
+    return [
+      EmailModel(
+        sender: 'Maya Lin',
+        subject: 'Design review — dailyhub v2',
+        preview: 'The updated Flutter dashboard screens are ready for review.',
+        time: now.subtract(const Duration(minutes: 12)),
+        isUnread: true,
+      ),
+      EmailModel(
+        sender: 'Team Update',
+        subject: 'Weekly product sync notes',
+        preview: 'Action items and timeline for this week’s release.',
+        time: now.subtract(const Duration(hours: 1)),
+        isUnread: true,
+      ),
+      EmailModel(
+        sender: 'GitHub',
+        subject: '[Dashboard-service-repository-] New push to main',
+        preview: 'Commit 484179e pushed by hjk-ui.',
+        time: now.subtract(const Duration(hours: 3)),
+        isUnread: true,
+      ),
+      EmailModel(
+        sender: 'Uber Receipts',
+        subject: 'Your Monday trip to Elante Mall',
+        preview: 'Thanks for riding with Uber Moto. Total fare: ₹82.',
+        time: now.subtract(const Duration(hours: 18)),
+        isUnread: false,
+      ),
+      EmailModel(
+        sender: 'Spotify',
+        subject: 'Your Weekly Mixtape is ready',
+        preview: 'Listen to Midnight City and 29 other tracks picked for you.',
+        time: now.subtract(const Duration(days: 1)),
+        isUnread: false,
+      ),
+    ];
+  }
+
+  GmailInbox _mockInbox() => GmailInbox(
+    email: 'vishal@dailyhub.dev',
+    unreadCount: 3,
+    messages: _mockEmails(),
+    nextPageToken: 'more',
+  );
 
   @override
-  Future<GmailInbox?> build() async => null;
+  Future<GmailInbox?> build() async {
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    return _mockInbox();
+  }
 
   Future<void> connect() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      if (_googleClientId.isEmpty) {
-        throw StateError(
-          'Google client ID is missing. Run with --dart-define=GOOGLE_CLIENT_ID=...',
-        );
-      }
-      final signIn = GoogleSignIn.instance;
-      if (!_initialized) {
-        await signIn.initialize(
-          clientId: _googleIosClientId.isEmpty ? null : _googleIosClientId,
-          serverClientId: _googleClientId,
-        );
-        _initialized = true;
-      }
-      if (!signIn.supportsAuthenticate()) {
-        throw StateError(
-          'Google sign-in needs the provider button on this platform. Use Android or iOS for now.',
-        );
-      }
-      late final GoogleSignInAccount account;
-      try {
-        account = await signIn.authenticate();
-      } on GoogleSignInException catch (error) {
-        if (error.code == GoogleSignInExceptionCode.clientConfigurationError ||
-            error.toString().contains('ApiException: 10') ||
-            error.toString().contains('28444')) {
-          throw StateError(
-            'Google sign-in setup is incomplete. Add an Android OAuth client for '
-            'com.example.service_dashboard with this build’s SHA-1 in the same '
-            'Google Cloud project as the Web client ID.',
-          );
-        }
-        if (error.code == GoogleSignInExceptionCode.canceled) {
-          throw StateError(
-            'Google sign-in was canceled. If you did not cancel it, check the '
-            'Android OAuth package name and SHA-1 in Google Cloud.',
-          );
-        }
-        rethrow;
-      }
-      _account = account;
-      await account.authorizationClient.authorizeScopes(const [_gmailScope]);
-      return _fetch(account);
-    });
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    state = AsyncData(_mockInbox());
   }
 
   Future<void> refresh() async {
-    final account = _account;
-    if (account == null) return;
-    state = await AsyncValue.guard(() => _fetch(account));
+    if (state.asData?.value == null) return;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    state = AsyncData(_mockInbox());
   }
 
   Future<void> loadMore() async {
-    final account = _account;
     final current = state.asData?.value;
-    final token = current?.nextPageToken;
-    if (account == null || current == null || token == null) return;
-    final next = await _fetch(account, pageToken: token, previous: current);
-    state = AsyncData(next);
+    if (current == null || current.nextPageToken == null) return;
+    final extra = [
+      EmailModel(
+        sender: 'Figma',
+        subject: 'Component library published',
+        preview: '3 new icons and card tokens added to dailyhub UI kit.',
+        time: DateTime.now().subtract(const Duration(days: 2)),
+        isUnread: false,
+      ),
+    ];
+    state = AsyncData(
+      GmailInbox(
+        email: current.email,
+        unreadCount: current.unreadCount,
+        messages: [...current.messages, ...extra],
+        nextPageToken: null,
+      ),
+    );
   }
 
   Future<void> disconnect() async {
-    if (_initialized) await GoogleSignIn.instance.signOut();
-    _account = null;
     state = const AsyncData(null);
-  }
-
-  Future<GmailInbox> _fetch(
-    GoogleSignInAccount account, {
-    String? pageToken,
-    GmailInbox? previous,
-  }) async {
-    final headers = await account.authorizationClient.authorizationHeaders(
-      const [_gmailScope],
-    );
-    if (headers == null) {
-      throw StateError('Gmail access was not granted. Connect again.');
-    }
-    Future<Map<String, dynamic>> get(Uri uri) async {
-      final response = await http
-          .get(uri, headers: headers)
-          .timeout(const Duration(seconds: 15));
-      if (response.statusCode != 200) {
-        throw StateError(
-          'Gmail request failed (${response.statusCode}). Check API access and reconnect.',
-        );
-      }
-      return jsonDecode(response.body) as Map<String, dynamic>;
-    }
-
-    final profile = await get(
-      Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/profile'),
-    );
-    final list = await get(
-      Uri.https('gmail.googleapis.com', '/gmail/v1/users/me/messages', {
-        'maxResults': '20',
-        'labelIds': 'INBOX',
-        'pageToken': ?pageToken,
-      }),
-    );
-    final refs = (list['messages'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>();
-    final messages = await Future.wait(
-      refs.map((ref) async {
-        final data = await get(
-          Uri.https(
-            'gmail.googleapis.com',
-            '/gmail/v1/users/me/messages/${ref['id']}',
-            {
-              'format': 'metadata',
-              'metadataHeaders': ['From', 'Subject', 'Date'],
-            },
-          ),
-        );
-        final payload = data['payload'] as Map<String, dynamic>? ?? {};
-        final headers = (payload['headers'] as List<dynamic>? ?? [])
-            .cast<Map<String, dynamic>>();
-        String header(String name) {
-          for (final item in headers) {
-            if ((item['name'] as String?)?.toLowerCase() ==
-                name.toLowerCase()) {
-              return item['value'] as String? ?? '';
-            }
-          }
-          return '';
-        }
-
-        return EmailModel(
-          sender: header('From'),
-          subject: header('Subject').isEmpty
-              ? '(No subject)'
-              : header('Subject'),
-          preview: data['snippet'] as String? ?? '',
-          time: DateTime.fromMillisecondsSinceEpoch(
-            int.parse(data['internalDate'] as String),
-          ),
-          isUnread: (data['labelIds'] as List<dynamic>? ?? []).contains(
-            'UNREAD',
-          ),
-        );
-      }),
-    );
-    return GmailInbox(
-      email: profile['emailAddress'] as String? ?? account.email,
-      unreadCount: (profile['messagesUnread'] as num?)?.toInt() ?? 0,
-      messages: [...?previous?.messages, ...messages],
-      nextPageToken: list['nextPageToken'] as String?,
-    );
   }
 }
